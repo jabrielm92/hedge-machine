@@ -55,7 +55,9 @@
       <p id="single-be-stake">Required hedge stake on Side B: –</p>
       <p id="single-be-profitA">If Side A wins: –</p>
       <p id="single-be-profitB">If Side B wins: –</p>
-      <p id="single-be-profitOdds">If you hedge with the same stake as Side A, Side B must be at least – to be profitable when B wins.</p>
+      <p id="single-be-profitOdds">
+        If you hedge with the same stake as Side A, Side B must be at least – to be profitable when B wins.
+      </p>
     </div>
 
     <div class="result-box">
@@ -95,8 +97,8 @@
   <section class="panel">
     <h2>Parlay Builder (up to 25 legs)</h2>
     <p class="panel-subtitle">
-      Build parlays across any sport. For each leg, you can model an effective stake at risk
-      and see what a hedge on the opposite side would look like.
+      Build parlays as a single ticket with multiple legs. Each leg has a description and
+      original odds (Side A). Hedging is done later against the saved ticket.
     </p>
     <div class="field-grid-2">
       <div class="field-col">
@@ -104,7 +106,7 @@
         <input id="parlay-stake" type="number" min="0" step="0.01" placeholder="e.g. 50" />
       </div>
       <div class="field-col">
-        <label>Ticket name / sport</label>
+        <label>Ticket name / label</label>
         <input id="parlay-name" type="text" placeholder="e.g. NFL Sunday Parlay" />
       </div>
     </div>
@@ -137,14 +139,59 @@
   <section class="panel history-panel">
     <h2>Your Tickets & Results</h2>
     <p class="panel-subtitle">
-      Tickets are saved to your Firebase account. Mark them as won or lost to track your
-      performance over time.
+      Tickets are saved to your Firebase account. Mark them as won or lost, view full legs,
+      and run a hedge sim against any saved parlay.
     </p>
     <div id="tickets-summary">
       <p>Total tickets: <span id="summary-total">0</span></p>
       <p>Wins: <span id="summary-wins">0</span> • Losses: <span id="summary-losses">0</span></p>
     </div>
     <div id="tickets-list" class="tickets-list"></div>
+
+    <div id="ticket-detail" class="ticket-detail" style="margin-top:10px;">
+      <h3>Selected Ticket</h3>
+      <p id="ticket-detail-empty" class="panel-subtitle small">
+        Select a ticket to view full details. For parlays, you can also simulate a hedge parlay (Side B).
+      </p>
+      <div id="ticket-detail-content" style="display:none;">
+        <p id="td-basic" class="panel-subtitle"></p>
+        <div id="td-legs" class="panel-subtitle small" style="margin-top:4px;"></div>
+
+        <div id="td-hedge" class="result-box" style="margin-top:8px; display:none;">
+          <h4>Parlay Hedge Simulator</h4>
+          <p class="panel-subtitle small">
+            Build a new parlay (Side B) using updated odds on any legs. We’ll show you the hedge stake
+            needed and net profit/loss if the original or hedge parlay hits.
+          </p>
+
+          <div class="field-grid-2">
+            <div class="field-col">
+              <label>Original parlay stake (Side A)</label>
+              <input id="hedge-stakeA" type="number" min="0" step="0.01" disabled />
+            </div>
+            <div class="field-col">
+              <label>Hedge parlay stake (Side B)</label>
+              <input id="hedge-stakeB" type="number" min="0" step="0.01" placeholder="Leave blank to auto-fill break-even" />
+            </div>
+          </div>
+          <p id="hedge-original-summary" class="panel-subtitle small"></p>
+
+          <div id="hedge-legs-container" class="legs-container" style="margin-top:6px;"></div>
+
+          <button id="hedge-calc-btn" class="btn secondary full" style="margin-top:6px;">
+            Calculate parlay hedge
+          </button>
+
+          <div class="result-box" style="margin-top:6px;">
+            <p id="hedge-be-stakeB">Break-even hedge stake on B: –</p>
+            <p id="hedge-profits-A" class="value-sub">If original parlay hits (A): –</p>
+            <p id="hedge-net-A" class="value-main">Net: –</p>
+            <p id="hedge-profits-B" class="value-sub">If hedge parlay hits (B): –</p>
+            <p id="hedge-net-B" class="value-main">Net: –</p>
+          </div>
+        </div>
+      </div>
+    </div>
   </section>
 </div>
 {% endblock %}

@@ -306,7 +306,7 @@ if (singleSandboxBtn) {
   });
 }
 
-// ---------- PARLAY BUILDER ----------
+// ---------- PARLAY BUILDER (SIMPLIFIED) ----------
 
 const parlayStake = document.getElementById("parlay-stake");
 const parlayName = document.getElementById("parlay-name");
@@ -330,15 +330,9 @@ function createLegCard(index) {
       <div class="leg-title">Leg ${index + 1}</div>
       <button type="button" class="leg-remove">Remove</button>
     </div>
-    <div class="field-grid-2">
-      <div class="field-col">
-        <label>Team / selection</label>
-        <input type="text" class="leg-team" placeholder="e.g. Eagles ML" />
-      </div>
-      <div class="field-col">
-        <label>Sport / market</label>
-        <input type="text" class="leg-sport" placeholder="e.g. NFL - Moneyline" />
-      </div>
+    <div class="field-col">
+      <label>Leg description</label>
+      <input type="text" class="leg-desc" placeholder="e.g. PHI ML, Over 210.5, TD scorer" />
     </div>
     <div class="field-grid-2">
       <div class="field-col">
@@ -353,33 +347,6 @@ function createLegCard(index) {
         </select>
       </div>
     </div>
-    <div class="field-grid-2">
-      <div class="field-col">
-        <label>Effective stake at risk on this leg</label>
-        <input type="number" class="leg-stakeA" min="0" step="0.01" placeholder="Default = parlay stake" />
-      </div>
-      <div class="field-col">
-        <label>Current odds on opposite side (B)</label>
-        <input type="text" class="leg-oddsB" placeholder="+120 or 2.20" />
-      </div>
-    </div>
-    <div class="field-grid-2">
-      <div class="field-col">
-        <label>Format</label>
-        <select class="leg-formatB">
-          <option value="american">American</option>
-          <option value="decimal">Decimal</option>
-        </select>
-      </div>
-      <div class="field-col">
-        <button type="button" class="btn secondary full leg-calc">Calc hedge for this leg</button>
-      </div>
-    </div>
-    <div class="result-box">
-      <p class="leg-be-stake">Hedge stake on B: –</p>
-      <p class="leg-be-profitA">If leg A side wins: –</p>
-      <p class="leg-be-profitB">If leg B side wins: –</p>
-    </div>
   `;
 
   const removeBtn = card.querySelector(".leg-remove");
@@ -391,61 +358,7 @@ function createLegCard(index) {
     });
   }
 
-  const calcBtn = card.querySelector(".leg-calc");
-  if (calcBtn) {
-    calcBtn.addEventListener("click", () => calcLegHedge(card));
-  }
-
   return card;
-}
-
-function calcLegHedge(card) {
-  const stakeInput = card.querySelector(".leg-stakeA");
-  const oddsAInput = card.querySelector(".leg-oddsA");
-  const oddsBInput = card.querySelector(".leg-oddsB");
-  const formatASelect = card.querySelector(".leg-formatA");
-  const formatBSelect = card.querySelector(".leg-formatB");
-  const beStakeP = card.querySelector(".leg-be-stake");
-  const beProfitAP = card.querySelector(".leg-be-profitA");
-  const beProfitBP = card.querySelector(".leg-be-profitB");
-
-  if (!stakeInput || !oddsAInput || !oddsBInput || !formatASelect || !formatBSelect)
-    return;
-
-  let stakeA = parseNumber(stakeInput.value);
-  if (!(stakeA > 0)) {
-    const globalStake = parlayStake ? parseNumber(parlayStake.value) : NaN;
-    if (globalStake > 0) {
-      stakeA = globalStake;
-    } else {
-      if (beStakeP) beStakeP.textContent = "Enter an effective stake or parlay stake first.";
-      return;
-    }
-  }
-
-  const d1 = parseOddsInput(oddsAInput.value, formatASelect.value);
-  const d2 = parseOddsInput(oddsBInput.value, formatBSelect.value);
-  if (!(d1 > 1) || !(d2 > 1)) {
-    if (beStakeP) beStakeP.textContent = "Enter valid odds for both sides (A and B).";
-    return;
-  }
-
-  const baseProfitA = stakeA * (d1 - 1);
-  const hedgeStakeBE = stakeA / (d2 - 1);
-  const profitA_BE = baseProfitA - hedgeStakeBE;
-  const profitB_BE = hedgeStakeBE * (d2 - 1) - stakeA;
-
-  if (beStakeP)
-    beStakeP.textContent =
-      "Hedge stake on B: " + toCurrency(hedgeStakeBE) + " (leg break-even if B wins).";
-  if (beProfitAP)
-    beProfitAP.textContent =
-      "If leg A side wins: " +
-      toCurrency(profitA_BE) +
-      " on this leg's effective stake.";
-  if (beProfitBP)
-    beProfitBP.textContent =
-      "If leg B side wins: " + toCurrency(profitB_BE) + " (≈0 at this stake).";
 }
 
 if (parlayAddLegBtn && parlayLegsContainer) {
@@ -527,6 +440,24 @@ const summaryTotalEl = document.getElementById("summary-total");
 const summaryWinsEl = document.getElementById("summary-wins");
 const summaryLossesEl = document.getElementById("summary-losses");
 
+// Detail / hedge elements
+const ticketDetail = document.getElementById("ticket-detail");
+const ticketDetailEmpty = document.getElementById("ticket-detail-empty");
+const ticketDetailContent = document.getElementById("ticket-detail-content");
+const hedgeStakeAInput = document.getElementById("hedge-stakeA");
+const hedgeStakeBInput = document.getElementById("hedge-stakeB");
+const hedgeOriginalSummaryEl = document.getElementById("hedge-original-summary");
+const hedgeLegsContainer = document.getElementById("hedge-legs-container");
+const hedgeBeStakeEl = document.getElementById("hedge-be-stakeB");
+const hedgeProfitsAEl = document.getElementById("hedge-profits-A");
+const hedgeProfitsBEl = document.getElementById("hedge-profits-B");
+const hedgeNetAEl = document.getElementById("hedge-net-A");
+const hedgeNetBEl = document.getElementById("hedge-net-B");
+const hedgeCalcBtn = document.getElementById("hedge-calc-btn");
+
+let currentSelectedTicketKey = null;
+let currentSelectedTicketData = null;
+
 function currentUser() {
   return auth.currentUser || null;
 }
@@ -605,32 +536,21 @@ async function saveParlayTicket() {
   }
 
   const legs = cards.map((card, idx) => {
-    const team = card.querySelector(".leg-team")?.value || "";
-    const sport = card.querySelector(".leg-sport")?.value || "";
+    const desc = card.querySelector(".leg-desc")?.value || "";
     const oddsA = card.querySelector(".leg-oddsA")?.value || "";
     const formatA = card.querySelector(".leg-formatA")?.value || "american";
-    const oddsB = card.querySelector(".leg-oddsB")?.value || "";
-    const formatB = card.querySelector(".leg-formatB")?.value || "american";
-    const effStake = parseNumber(card.querySelector(".leg-stakeA")?.value || "") || NaN;
 
     return {
       index: idx + 1,
-      team,
-      sport,
+      description: desc,
       oddsA,
       formatA,
-      oddsB,
-      formatB,
-      effectiveStake: effStake,
     };
   });
 
   let combinedDecimal = 1;
-  cards.forEach((card) => {
-    const d = parseOddsInput(
-      card.querySelector(".leg-oddsA")?.value || "",
-      card.querySelector(".leg-formatA")?.value || "american"
-    );
+  legs.forEach((leg) => {
+    const d = parseOddsInput(leg.oddsA || "", leg.formatA || "american");
     if (d > 1) combinedDecimal *= d;
   });
   const payout = combinedDecimal > 1 ? stake * combinedDecimal : null;
@@ -676,6 +596,8 @@ function clearTicketsUI() {
   if (summaryTotalEl) summaryTotalEl.textContent = "0";
   if (summaryWinsEl) summaryWinsEl.textContent = "0";
   if (summaryLossesEl) summaryLossesEl.textContent = "0";
+  if (ticketDetailEmpty) ticketDetailEmpty.style.display = "block";
+  if (ticketDetailContent) ticketDetailContent.style.display = "none";
 }
 
 function renderTicketItem(key, data) {
@@ -685,15 +607,16 @@ function renderTicketItem(key, data) {
 
   const date = new Date(data.createdAt || Date.now());
   const typeLabel = data.type === "parlay" ? "Parlay" : "Single";
-  const name = data.type === "parlay"
-    ? data.name || "Parlay ticket"
-    : data.sport || "Single";
+  const labelName =
+    data.type === "parlay"
+      ? data.name || "Parlay ticket"
+      : data.sport || "Single";
   const status = data.status || "pending";
 
   card.innerHTML = `
     <div class="ticket-meta">
       <div>
-        <div><strong>${typeLabel}</strong> • ${name}</div>
+        <div><strong>${typeLabel}</strong> • ${labelName}</div>
         <div style="font-size:11px;color:#9ca3af;">${date.toLocaleString()}</div>
       </div>
       <div class="ticket-tags">
@@ -702,10 +625,40 @@ function renderTicketItem(key, data) {
       </div>
     </div>
     <div class="ticket-actions">
+      <button type="button" class="btn secondary small ticket-view">
+        ${data.type === "parlay" ? "View / Hedge" : "View details"}
+      </button>
       <button type="button" class="btn secondary small ticket-win">Mark Win</button>
       <button type="button" class="btn secondary small ticket-loss">Mark Loss</button>
     </div>
   `;
+
+  // Small legs preview for parlays
+  if (data.type === "parlay" && Array.isArray(data.legs) && data.legs.length) {
+    const meta = card.querySelector(".ticket-meta");
+    if (meta) {
+      const snippetDiv = document.createElement("div");
+      snippetDiv.style.marginTop = "4px";
+      snippetDiv.style.fontSize = "11px";
+      snippetDiv.style.color = "#9ca3af";
+
+      const previewLegs = data.legs.slice(0, 3);
+      snippetDiv.innerHTML =
+        previewLegs
+          .map((leg, idx) => {
+            const desc = leg.description || `Leg ${idx + 1}`;
+            const o = leg.oddsA || "?";
+            return `• ${desc} (${o})`;
+          })
+          .join("<br/>") +
+        (data.legs.length > 3
+          ? `<br/><span style="font-size:10px;color:#6b7280;">+ ${
+              data.legs.length - 3
+            } more...</span>`
+          : "");
+      meta.appendChild(snippetDiv);
+    }
+  }
 
   const statusTag = card.querySelector(".tag");
   if (statusTag) {
@@ -716,12 +669,16 @@ function renderTicketItem(key, data) {
 
   const winBtn = card.querySelector(".ticket-win");
   const lossBtn = card.querySelector(".ticket-loss");
+  const viewBtn = card.querySelector(".ticket-view");
 
   if (winBtn) {
     winBtn.addEventListener("click", () => updateTicketStatus(key, "win"));
   }
   if (lossBtn) {
     lossBtn.addEventListener("click", () => updateTicketStatus(key, "loss"));
+  }
+  if (viewBtn) {
+    viewBtn.addEventListener("click", () => showTicketDetail(key, data));
   }
 
   return card;
@@ -762,6 +719,253 @@ function loadTickets() {
     });
     updateSummaryFromSnapshot(snapshot);
   });
+}
+
+// ---------- TICKET DETAIL & PARLAY HEDGE SIM ----------
+
+function showTicketDetail(key, data) {
+  if (!ticketDetail || !ticketDetailEmpty || !ticketDetailContent) return;
+
+  currentSelectedTicketKey = key;
+  currentSelectedTicketData = data;
+
+  ticketDetailEmpty.style.display = "none";
+  ticketDetailContent.style.display = "block";
+
+  const basic = document.getElementById("td-basic");
+  const legsEl = document.getElementById("td-legs");
+  const hedgeSection = document.getElementById("td-hedge");
+
+  if (legsEl) legsEl.innerHTML = "";
+  if (hedgeLegsContainer) hedgeLegsContainer.innerHTML = "";
+
+  const date = new Date(data.createdAt || Date.now());
+  const typeLabel = data.type === "parlay" ? "Parlay" : "Single";
+  const labelName =
+    data.type === "parlay"
+      ? data.name || "Parlay ticket"
+      : data.sport || "Single";
+
+  if (basic) {
+    basic.textContent =
+      typeLabel +
+      " • " +
+      labelName +
+      " • " +
+      date.toLocaleString();
+  }
+
+  if (data.type === "parlay" && Array.isArray(data.legs)) {
+    // Full legs list
+    if (legsEl) {
+      const ul = document.createElement("ul");
+      ul.style.listStyle = "none";
+      ul.style.padding = "0";
+      ul.style.margin = "4px 0 0 0";
+
+      data.legs.forEach((leg, idx) => {
+        const li = document.createElement("li");
+        const desc = leg.description || `Leg ${idx + 1}`;
+        const o = leg.oddsA || "?";
+        const fmt = leg.formatA || "american";
+        li.textContent = `Leg ${idx + 1}: ${desc} @ ${o} (${fmt})`;
+        ul.appendChild(li);
+      });
+
+      legsEl.appendChild(ul);
+    }
+
+    if (hedgeSection) hedgeSection.style.display = "block";
+
+    // Original parlay numbers
+    const stakeA = data.stake || 0;
+    let decA = data.combinedDecimal;
+    if (!(decA > 1)) {
+      let combined = 1;
+      data.legs.forEach((leg) => {
+        const d = parseOddsInput(leg.oddsA || "", leg.formatA || "american");
+        if (d > 1) combined *= d;
+      });
+      decA = combined > 1 ? combined : NaN;
+    }
+
+    if (hedgeStakeAInput) {
+      hedgeStakeAInput.value = stakeA > 0 ? stakeA.toFixed(2) : "";
+    }
+
+    if (hedgeOriginalSummaryEl) {
+      if (stakeA > 0 && decA > 1) {
+        const payoutA = stakeA * decA;
+        const profitA = payoutA - stakeA;
+        hedgeOriginalSummaryEl.textContent =
+          `Original parlay decimal odds: ${decA.toFixed(
+            3
+          )}. Payout if it hits: ${toCurrency(
+            payoutA
+          )} (profit: ${toCurrency(profitA)}).`;
+      } else {
+        hedgeOriginalSummaryEl.textContent =
+          "Enter valid odds on the parlay legs to see original payout and profit.";
+      }
+    }
+
+    // Build hedge legs inputs
+    if (hedgeLegsContainer) {
+      data.legs.forEach((leg, idx) => {
+        const legCard = document.createElement("div");
+        legCard.className = "leg-card";
+        legCard.innerHTML = `
+          <div class="leg-header">
+            <div class="leg-title">Leg ${idx + 1}</div>
+          </div>
+          <p class="panel-subtitle small">
+            ${leg.description || `Leg ${idx + 1}`} • Original: ${leg.oddsA ||
+          "?"} (${leg.formatA || "american"})
+          </p>
+          <div class="field-grid-2">
+            <div class="field-col">
+              <label>Side B odds (optional)</label>
+              <input type="text" class="hdg-oddsB" data-leg-index="${idx}" placeholder="+120 or 2.20" />
+            </div>
+            <div class="field-col">
+              <label>Format</label>
+              <select class="hdg-formatB" data-leg-index="${idx}">
+                <option value="american">American</option>
+                <option value="decimal">Decimal</option>
+              </select>
+            </div>
+          </div>
+        `;
+        const fmtSel = legCard.querySelector(".hdg-formatB");
+        if (fmtSel && leg.formatA) {
+          fmtSel.value = leg.formatA;
+        }
+        hedgeLegsContainer.appendChild(legCard);
+      });
+    }
+  } else {
+    // Single ticket detail (no parlay hedge)
+    if (legsEl) {
+      const lines = [];
+      if (typeof data.stakeA === "number") {
+        lines.push(`Stake: ${toCurrency(data.stakeA)}`);
+      }
+      if (data.oddsA) {
+        lines.push(`Original odds A: ${data.oddsA} (${data.formatA || "american"})`);
+      }
+      if (data.oddsB) {
+        lines.push(`Opposite odds B: ${data.oddsB} (${data.formatB || "american"})`);
+      }
+      legsEl.textContent = lines.join(" • ");
+    }
+    if (hedgeSection) hedgeSection.style.display = "none";
+  }
+}
+
+function calcParlayHedge() {
+  if (!currentSelectedTicketData || currentSelectedTicketData.type !== "parlay") {
+    if (hedgeBeStakeEl)
+      hedgeBeStakeEl.textContent = "Select a parlay ticket first.";
+    return;
+  }
+  const data = currentSelectedTicketData;
+  const legs = data.legs || [];
+  if (!legs.length) {
+    if (hedgeBeStakeEl)
+      hedgeBeStakeEl.textContent = "This parlay has no legs.";
+    return;
+  }
+
+  const stakeA =
+    hedgeStakeAInput && hedgeStakeAInput.value
+      ? parseNumber(hedgeStakeAInput.value)
+      : data.stake || 0;
+
+  if (!(stakeA > 0)) {
+    if (hedgeBeStakeEl)
+      hedgeBeStakeEl.textContent =
+        "Original parlay stake is invalid. Edit the ticket or rebuild the parlay.";
+    return;
+  }
+
+  let combinedA = 1;
+  let combinedB = 1;
+  let validLeg = false;
+
+  legs.forEach((leg, idx) => {
+    const dA = parseOddsInput(leg.oddsA || "", leg.formatA || "american");
+    if (!(dA > 1)) return;
+    validLeg = true;
+    combinedA *= dA;
+
+    const oddsBEl = document.querySelector(
+      `.hdg-oddsB[data-leg-index="${idx}"]`
+    );
+    const fmtBEl = document.querySelector(
+      `.hdg-formatB[data-leg-index="${idx}"]`
+    );
+
+    let dB = NaN;
+    if (oddsBEl && fmtBEl) {
+      dB = parseOddsInput(oddsBEl.value, fmtBEl.value);
+    }
+
+    if (dB > 1) {
+      combinedB *= dB;
+    } else {
+      // No B odds entered: use original A odds for hedge parlay on that leg
+      combinedB *= dA;
+    }
+  });
+
+  if (!validLeg || !(combinedA > 1) || !(combinedB > 1)) {
+    if (hedgeBeStakeEl)
+      hedgeBeStakeEl.textContent =
+        "Enter valid odds for at least one leg to run the hedge calculation.";
+    return;
+  }
+
+  // Compute break-even hedge stake on B
+  const hedgeStakeBE = stakeA / (combinedB - 1);
+
+  let stakeB = hedgeStakeBInput ? parseNumber(hedgeStakeBInput.value) : NaN;
+  if (!(stakeB > 0)) {
+    // If user doesn't enter a stake, default to break-even stake
+    stakeB = hedgeStakeBE;
+    if (hedgeStakeBInput) hedgeStakeBInput.value = stakeB.toFixed(2);
+  }
+
+  const profitA =
+    stakeA * (combinedA - 1) - stakeB;
+  const profitB =
+    stakeB * (combinedB - 1) - stakeA;
+
+  if (hedgeBeStakeEl)
+    hedgeBeStakeEl.textContent =
+      "Break-even hedge stake on B: " +
+      toCurrency(hedgeStakeBE) +
+      " (≈ 0 net if hedge parlay hits).";
+
+  if (hedgeProfitsAEl)
+    hedgeProfitsAEl.textContent =
+      "If original parlay hits (A): " +
+      toCurrency(profitA) +
+      " total profit/loss.";
+  if (hedgeProfitsBEl)
+    hedgeProfitsBEl.textContent =
+      "If hedge parlay hits (B): " +
+      toCurrency(profitB) +
+      " total profit/loss.";
+
+  if (hedgeNetAEl) hedgeNetAEl.textContent = "Net: " + toCurrency(profitA);
+  if (hedgeNetBEl) hedgeNetBEl.textContent = "Net: " + toCurrency(profitB);
+
+  setClass(hedgeNetAEl, "value-main", profitA);
+  setClass(hedgeNetBEl, "value-main", profitB);
+}
+
+if (hedgeCalcBtn) {
+  hedgeCalcBtn.addEventListener("click", calcParlayHedge);
 }
 
 // ---------- BASIC HELPER TESTS (console) ----------
