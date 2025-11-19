@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="dashboard-grid">
+  <section class="panel">
+    <h2>Single Bet Hedge Tool</h2>
+    <p class="panel-subtitle">
+      Enter your original bet and the current price on the other side. We’ll show the stake
+      needed on Side B to cover your loss and how each outcome looks.
+    </p>
+
+    <div class="field-grid-2">
+      <div class="field-col">
+        <label>Original stake on Side A</label>
+        <input id="single-stakeA" type="number" min="0" step="0.01" placeholder="e.g. 100" />
+      </div>
+      <div class="field-col">
+        <label>Sport / market (optional)</label>
+        <input id="single-sport" type="text" placeholder="e.g. NBA - Moneyline" />
+      </div>
+    </div>
+
+    <div class="field-grid-2">
+      <div class="field-col">
+        <label>Original odds (Side A)</label>
+        <input id="single-oddsA" type="text" placeholder="-100 or +250 or 2.50" />
+      </div>
+      <div class="field-col">
+        <label>Format</label>
+        <select id="single-formatA">
+          <option value="american">American</option>
+          <option value="decimal">Decimal</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field-grid-2">
+      <div class="field-col">
+        <label>Current odds on Side B (inverse)</label>
+        <input id="single-oddsB" type="text" placeholder="+125 or -160 or 2.25" />
+      </div>
+      <div class="field-col">
+        <label>Format</label>
+        <select id="single-formatB">
+          <option value="american">American</option>
+          <option value="decimal">Decimal</option>
+        </select>
+      </div>
+    </div>
+
+    <button id="single-calc-btn" class="btn primary full">Calculate hedge stake on Side B</button>
+    <div id="single-error" class="error"></div>
+
+    <div class="result-box">
+      <h3>Break-even hedge</h3>
+      <p id="single-be-stake">Required hedge stake on Side B: –</p>
+      <p id="single-be-profitA">If Side A wins: –</p>
+      <p id="single-be-profitB">If Side B wins: –</p>
+      <p id="single-be-profitOdds">If you hedge with the same stake as Side A, Side B must be at least – to be profitable when B wins.</p>
+    </div>
+
+    <div class="result-box">
+      <h3>Sandbox: live odds & stake</h3>
+      <p class="panel-subtitle small">
+        As odds move in-game, drop the new price and stake here to see your combined
+        profit or loss in both directions.
+      </p>
+      <div class="field-grid-2">
+        <div class="field-col">
+          <label>Side B odds (editable)</label>
+          <input id="single-sandbox-oddsB" type="text" placeholder="+130 or 2.30" />
+        </div>
+        <div class="field-col">
+          <label>Format</label>
+          <select id="single-sandbox-formatB">
+            <option value="american">American</option>
+            <option value="decimal">Decimal</option>
+          </select>
+        </div>
+      </div>
+      <div class="field-col">
+        <label>Side B stake (editable)</label>
+        <input id="single-sandbox-stakeB" type="number" min="0" step="0.01" placeholder="e.g. 80" />
+      </div>
+      <button id="single-sandbox-btn" class="btn secondary full">Evaluate current hedge</button>
+      <p id="single-sandbox-outcomeA" class="value-sub">If Side A wins: –</p>
+      <p id="single-sandbox-netA" class="value-main">Net: –</p>
+      <p id="single-sandbox-outcomeB" class="value-sub">If Side B wins: –</p>
+      <p id="single-sandbox-netB" class="value-main">Net: –</p>
+    </div>
+
+    <button id="single-save-ticket" class="btn ghost full">Save this ticket</button>
+    <div id="single-save-status" class="status-text"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Parlay Builder (up to 25 legs)</h2>
+    <p class="panel-subtitle">
+      Build parlays across any sport. For each leg, you can model an effective stake at risk
+      and see what a hedge on the opposite side would look like.
+    </p>
+    <div class="field-grid-2">
+      <div class="field-col">
+        <label>Parlay stake</label>
+        <input id="parlay-stake" type="number" min="0" step="0.01" placeholder="e.g. 50" />
+      </div>
+      <div class="field-col">
+        <label>Ticket name / sport</label>
+        <input id="parlay-name" type="text" placeholder="e.g. NFL Sunday Parlay" />
+      </div>
+    </div>
+    <div class="field-col">
+      <label>Global odds format</label>
+      <select id="parlay-global-format">
+        <option value="american">American</option>
+        <option value="decimal">Decimal</option>
+      </select>
+      <p class="panel-subtitle small">
+        You can override format per leg if needed, but this keeps things simple when using
+        all American or all decimal lines.
+      </p>
+    </div>
+
+    <div id="parlay-legs-container" class="legs-container"></div>
+    <button id="parlay-add-leg" class="btn secondary full">Add leg (max 25)</button>
+
+    <div class="result-box">
+      <h3>Parlay summary</h3>
+      <p id="parlay-combined-odds">Combined decimal odds: –</p>
+      <p id="parlay-payout">Potential payout (if all legs win): –</p>
+      <p id="parlay-profit">Potential profit: –</p>
+    </div>
+
+    <button id="parlay-save-ticket" class="btn ghost full">Save parlay ticket</button>
+    <div id="parlay-save-status" class="status-text"></div>
+  </section>
+
+  <section class="panel history-panel">
+    <h2>Your Tickets & Results</h2>
+    <p class="panel-subtitle">
+      Tickets are saved to your Firebase account. Mark them as won or lost to track your
+      performance over time.
+    </p>
+    <div id="tickets-summary">
+      <p>Total tickets: <span id="summary-total">0</span></p>
+      <p>Wins: <span id="summary-wins">0</span> • Losses: <span id="summary-losses">0</span></p>
+    </div>
+    <div id="tickets-list" class="tickets-list"></div>
+  </section>
+</div>
+{% endblock %}

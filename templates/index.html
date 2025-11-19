@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+  <div class="hero-text">
+    <h1>Hedge Machine</h1>
+    <p class="hero-lead">
+      A hedge calculator and ticket tracker for bettors who actually care about risk.
+      See exactly what to stake on the opposite side in real time so you can protect
+      your bankroll and lock in profit instead of sweating bad beats.
+    </p>
+    <ul class="hero-list">
+      <li>🔥 Simple 3-field hedge tool: Stake A, Odds A, Odds B → instant hedge stake on B.</li>
+      <li>📊 Parlay builder with up to 25 legs, across any sport or market.</li>
+      <li>💾 Save tickets to your account, track wins and losses over time.</li>
+      <li>☁️ Powered by Firebase Auth & Realtime Database for cloud-synced history.</li>
+    </ul>
+    <div class="hero-actions">
+      <button class="btn primary" id="hero-get-started">Get started</button>
+      <a href="{{ url_for('dashboard') }}" class="btn ghost">Jump to dashboard</a>
+    </div>
+    <p class="hero-note">
+      Hedge Machine does not guarantee profits. It just gives you the math so you can
+      make smarter decisions with your own strategy.
+    </p>
+  </div>
+  <div class="hero-panel">
+    <div class="hero-card">
+      <h2>Live Hedge Snapshot</h2>
+      <p class="hero-mini-label">Example ticket</p>
+      <p class="hero-metric">Stake: $100 on -100</p>
+      <p class="hero-metric">Opposite side: +125</p>
+      <p class="hero-metric highlight">Break-even hedge on B: $80.00</p>
+      <p class="hero-mini">
+        If A wins: +$20 net • If B wins: $0 net<br />
+        Increase the B stake for profit when B wins while still seeing the downside if A comes back.
+      </p>
+    </div>
+  </div>
+</section>
+<section class="section">
+  <h2>Why Hedge Machine?</h2>
+  <div class="feature-grid">
+    <div class="feature-card">
+      <h3>Clear math, zero guesswork</h3>
+      <p>
+        Stop “eyeballing” hedge sizes. We show you exactly how much to stake on the
+        opposite side at current odds to cover your original risk or lock in a profit.
+      </p>
+    </div>
+    <div class="feature-card">
+      <h3>Parlay-aware workflow</h3>
+      <p>
+        Parlays can be a bankroll killer. Use the parlay builder to model each leg,
+        see effective exposure, and hedge specific legs as prices move in-game.
+      </p>
+    </div>
+    <div class="feature-card">
+      <h3>Track your edge</h3>
+      <p>
+        Save tickets, tag outcomes as wins or losses, and review your historical
+        performance instead of living ticket-to-ticket.
+      </p>
+    </div>
+    <div class="feature-card">
+      <h3>Built for real bettors</h3>
+      <p>
+        Football, basketball, baseball, props, moneylines — if it has odds, Hedge
+        Machine can help you quantify your risk and hedge smarter.
+      </p>
+    </div>
+  </div>
+</section>
+{% endblock %}

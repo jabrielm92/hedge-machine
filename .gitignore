@@ -1,0 +1,20 @@
+# Windows & editor junk
+.DS_Store
+Thumbs.db
+*.log
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Local/virtual env style dirs created by pip in this folder
+Lib/
+Scripts/
+Include/
+pyvenv.cfg
+
+# Vercel / env
+.vercel/
+.env
+.venv/

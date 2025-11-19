@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Hedge Machine</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="app-header">
+        <div class="brand">
+          <div class="brand-mark">HM</div>
+          <div class="brand-text">
+            <div class="brand-title">Hedge Machine</div>
+            <div class="brand-subtitle">Smart risk tools for serious bettors</div>
+          </div>
+        </div>
+        <nav class="nav-links">
+          <a href="{{ url_for('index') }}">Home</a>
+          <a href="{{ url_for('dashboard') }}" id="nav-dashboard-link">Dashboard</a>
+        </nav>
+        <div class="auth-controls">
+          <div id="user-email" class="user-email"></div>
+          <button id="login-btn" class="btn secondary">Log in / Sign up</button>
+          <button id="logout-btn" class="btn danger" style="display:none;">Log out</button>
+        </div>
+      </header>
+
+      <main class="app-main">
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+
+    <div class="modal-backdrop" id="auth-modal" style="display:none;">
+      <div class="modal">
+        <div class="modal-header">
+          <h2 id="auth-modal-title">Welcome to Hedge Machine</h2>
+          <button class="modal-close" id="auth-modal-close">×</button>
+        </div>
+        <div class="modal-body">
+          <p class="modal-subtitle">Create an account or log in with email and password.</p>
+          <div class="field-col">
+            <label>Email</label>
+            <input id="auth-email" type="email" placeholder="you@example.com" />
+          </div>
+          <div class="field-col">
+            <label>Password</label>
+            <input id="auth-password" type="password" placeholder="••••••••" />
+          </div>
+          <div class="auth-toggle">
+            <button id="auth-signup-btn" class="btn primary small">Sign up</button>
+            <button id="auth-login-btn" class="btn secondary small">Log in</button>
+          </div>
+          <div id="auth-error" class="error"></div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="{{ url_for('static', filename='js/firebase-init.js') }}"></script>
+    <script type="module" src="{{ url_for('static', filename='js/app.js') }}"></script>
+  </body>
+</html>
